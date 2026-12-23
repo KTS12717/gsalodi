@@ -57,7 +57,12 @@ function firstTouch(){
   } catch(_){ return { source:'Unknown' }; }
 }
 const SRC = firstTouch();
+// Google Analytics property registered to this site's Firebase project. Admin can override or remove it.
+const GA4_DEFAULT = 'G-8RZF66NE66';
+const gaQueue = [];
+function gaEvent(name, params){ if(window.gtag) window.gtag('event', name, params||{}); else if(gaQueue.length<20) gaQueue.push([name, params||{}]); }
 async function logEvent(type, extra){
+  if(type!=='visit') gaEvent(type, extra);
   try{
     const id = 'ev_' + Date.now() + '_' + Math.random().toString(36).slice(2,7);
     await setDoc(doc(db,'events',id), { id, type, at:new Date().toISOString(), page: location.pathname.slice(0,120), source: SRC.source||'Unknown', host: (SRC.host||'').slice(0,80), ...(extra||{}) });
@@ -68,10 +73,11 @@ function initTracking(){
   document.addEventListener('click', e => { const a = e.target.closest('a[href^="tel:"]'); if(a) logEvent('call_click'); const d = e.target.closest('a[href*="google.com/maps/dir"]'); if(d) logEvent('directions_click'); }, true);
 }
 async function initGA(){
-  const sc = await getSite(); const id = (sc.ga4Id||'').trim();
+  const sc = await getSite(); const id = String(sc.ga4Id===undefined ? GA4_DEFAULT : sc.ga4Id||'').trim();   // removing the ID in Admin turns Analytics off
   if(!/^G-[A-Z0-9]{4,}$/.test(id)) return;
   const s = document.createElement('script'); s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id='+id; document.head.appendChild(s);
   window.dataLayer = window.dataLayer || []; window.gtag = function(){ dataLayer.push(arguments); }; gtag('js', new Date()); gtag('config', id);
+  gaQueue.splice(0).forEach(e => window.gtag('event', e[0], e[1]));
 }
 
 // ---------- Site content (owner photos) ----------
@@ -330,6 +336,7 @@ function initForm(form){
         userAgent: navigator.userAgent.slice(0,300),
       };
       await setDoc(doc(db, cfg.col, id), rec);
+      gaEvent(kind + '_request', { service: String(rec.service||'').slice(0,100), page: location.pathname });   // no personal details
       // Staff notification (delivered only if the Firebase "Trigger Email" extension is installed).
       try{
         await setDoc(doc(db,'mail',id), { to:[SHOP_EMAIL], message:{
@@ -441,6 +448,31 @@ function gsaSpecialPhoto(s){
   return 'suspension-steering-inspection';
 }
 
+// ---------- Used vehicles page ----------
+async function renderVehicles(){
+  const grid = $('[data-g-vehicles]'); if(!grid) return;
+  const count = $('[data-g-vehicle-count]');
+  let list;
+  try{ list = (await getDocs(collection(db,'vehicles'))).docs.map(d=>d.data()).filter(v => !v.hidden && v.status!=='sold'); }
+  catch(e){ console.warn('vehicles', e); return; }              // keep the "call us" message already on the page
+  if(!list.length){ if(count) count.textContent = 'No vehicles are listed right now.'; return; }
+  list.sort((a,b)=>String(b.addedDate||'').localeCompare(String(a.addedDate||'')));
+  if(count) count.textContent = list.length + (list.length===1 ? ' vehicle' : ' vehicles') + ' available';
+  grid.innerHTML = list.map(v => {
+    const title = [v.year, v.make, v.model, v.trim].filter(Boolean).join(' ');
+    const meta = [];
+    if(v.miles!=null && v.miles!=='') meta.push(Number(v.miles).toLocaleString('en-US')+' mi');
+    if(v.engine) meta.push(esc(v.engine));
+    if(v.transmission) meta.push(esc(v.transmission));
+    return `<a class="g-vcard" style="text-decoration:none" href="../#vehicle=${encodeURIComponent(v.id)}">
+      <div class="g-vcard-img">${v.photos&&v.photos[0]?`<img src="${esc(v.photos[0])}" alt="${esc(title)}" width="800" height="600" loading="lazy">`:''}</div>
+      <div class="g-vcard-body"><span class="g-vcard-kicker">${esc(v.year)} · ${esc(v.make)}</span>
+      <h3 class="g-vcard-title" style="margin:0">${esc([v.model, v.trim].filter(Boolean).join(' '))}</h3>
+      <span class="g-vcard-price">${v.price!=null&&v.price!==''?'$'+Number(v.price).toLocaleString('en-US'):'Call for price'}</span>
+      <span class="g-vcard-meta">${meta.map(m=>`<span>${m}</span>`).join('')}</span></div></a>`;
+  }).join('');
+}
+
 initUI();
 initTracking();
 gsaFinTrack(logEvent);
@@ -449,4 +481,5 @@ initGA();
 renderReviews();
 applyPhotos();
 renderSpecials();
+renderVehicles();
 $$('form[data-g-form]').forEach(initForm);
