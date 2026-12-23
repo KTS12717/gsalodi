@@ -10,12 +10,12 @@ User-agent: PerplexityBot
 User-agent: Perplexity-User
 User-agent: Applebot
 User-agent: meta-webindexer
+User-agent: Google-Extended
 Allow: /
 
 # AI model-training crawlers: not permitted (owner approval required to change).
 User-agent: GPTBot
 User-agent: ClaudeBot
-User-agent: Google-Extended
 User-agent: Applebot-Extended
 User-agent: CCBot
 User-agent: meta-externalagent
