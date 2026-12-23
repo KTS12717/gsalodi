@@ -669,6 +669,31 @@ main#scroll-content { display: block; }
 }
 body.overlay-open #scroll-content { display: none !important; }
 
+/* ─── CONTACT FORM + LEGAL LINKS ─── */
+.contact-grid{display:grid;grid-template-columns:1fr 1.3fr;gap:40px;align-items:start}
+.contact-info-card{background:var(--navy);color:white;border-radius:var(--radius-xl);padding:30px}
+.contact-info-card h3{font-size:22px;font-weight:700;letter-spacing:-.02em;margin-bottom:10px}
+.contact-info-card p{font-size:14px;color:rgba(255,255,255,.7);line-height:1.7;margin-bottom:14px}
+.contact-info-card a{color:var(--gold);text-decoration:none;font-weight:600}
+.contact-form-card{background:white;border:1px solid var(--gray4);border-radius:var(--radius-xl);padding:28px}
+.contact-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.sms-consent{display:flex;gap:12px;align-items:flex-start;background:var(--bg);border:1px solid var(--gray4);border-radius:var(--radius);padding:14px;margin:6px 0 16px;cursor:pointer}
+.sms-consent input{width:20px;height:20px;min-width:20px;margin-top:2px;accent-color:var(--navy);cursor:pointer}
+.sms-consent span{font-size:12.5px;line-height:1.6;color:var(--gray)}
+.sms-consent a{color:var(--blue-link)}
+.contact-legal-note{font-size:12px;color:var(--gray2);margin-top:12px;line-height:1.6}
+.contact-legal-note a{color:var(--blue-link)}
+.contact-success{display:none;background:#e9f7ee;border:1px solid #b7e4c7;color:#1e6b3a;border-radius:var(--radius);padding:16px;font-size:14px;margin-top:14px}
+.footer-legal{display:flex;gap:18px;flex-wrap:wrap}
+.footer-legal a{font-size:12px;color:rgba(255,255,255,.55);text-decoration:none;cursor:pointer}
+.footer-legal a:hover{color:white;text-decoration:underline}
+.msg-item{border:1px solid var(--gray4);border-radius:var(--radius);padding:14px 16px;margin-bottom:10px;background:white}
+.msg-item .msg-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px}
+.msg-badge{display:inline-block;font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px}
+.msg-badge.yes{background:#e9f7ee;color:#1e6b3a}
+.msg-badge.no{background:var(--gray5);color:var(--gray)}
+@media(max-width:760px){.contact-grid{grid-template-columns:1fr}.contact-row{grid-template-columns:1fr}}
+
 </style>
 
   <!-- Firebase SDK -->
@@ -726,6 +751,9 @@ body.overlay-open #scroll-content { display: none !important; }
     <button class="drawer-link" onclick="navTo('autobody')">Auto Body<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
     <button class="drawer-link" onclick="navTo('registration')">Registration<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
     <button class="drawer-link" onclick="navTo('testimonials')">Reviews<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+    <button class="drawer-link" onclick="navTo('contact')">Contact Us<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+    <button class="drawer-link" onclick="location.href='privacy.html'">Privacy Policy<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+    <button class="drawer-link" onclick="location.href='terms.html'">Terms &amp; Conditions<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
   </nav>
   <div class="drawer-bottom">
     <div class="drawer-social-row">
@@ -1286,6 +1314,42 @@ body.overlay-open #scroll-content { display: none !important; }
      ADMIN PAGE
 ══════════════════════════════════════ -->
 
+<!-- ══════════════════════════════════════
+     CONTACT US (SMS opt-in form)
+══════════════════════════════════════ -->
+<section id="contact" class="scroll-section">
+  <section class="section" style="background:var(--bg)">
+    <div class="section-inner">
+      <span class="eyebrow">Contact Us</span>
+      <h2 class="headline" style="margin-bottom:28px">Questions? <em>Send us a message.</em></h2>
+      <div class="contact-grid">
+        <div class="contact-info-card">
+          <h3>Golden State Automotive Group LLC</h3>
+          <p>4 Houston Ln<br>Lodi, CA 95240</p>
+          <p>Phone: <a href="tel:2092517597">(209) 251-7597</a></p>
+          <p>Mon–Fri 9AM–5PM<br>Weekends by appointment</p>
+          <p style="font-size:12px;margin-bottom:0">Need help with text messages? Reply <strong>HELP</strong> to any message, or call us. Reply <strong>STOP</strong> at any time to opt out.</p>
+        </div>
+        <div class="contact-form-card">
+          <div class="contact-row">
+            <div class="field"><label for="cf-name">Full Name *</label><input type="text" id="cf-name" autocomplete="name" placeholder="Your name"></div>
+            <div class="field"><label for="cf-phone">Phone Number *</label><input type="tel" id="cf-phone" autocomplete="tel" placeholder="(209) 555-1234"></div>
+          </div>
+          <div class="field"><label for="cf-email">Email (optional)</label><input type="email" id="cf-email" autocomplete="email" placeholder="you@example.com"></div>
+          <div class="field"><label for="cf-message">How can we help? *</label><textarea id="cf-message" rows="4" placeholder="Ask about a vehicle, book a repair, get an estimate…"></textarea></div>
+          <label class="sms-consent" for="cf-sms-consent">
+            <input type="checkbox" id="cf-sms-consent">
+            <span>By checking this box, I consent to receive SMS messages from Golden State Automotive Group LLC related to Customer care and Marketing at the phone number provided above. The SMS frequency may vary. Data rates may apply. For assistance, reply HELP. Reply STOP to opt out of receiving text messages. Please review our <a href="privacy.html" target="_blank">Privacy Policy</a> and <a href="terms.html" target="_blank">Terms &amp; Conditions</a>.</span>
+          </label>
+          <button class="btn btn-primary" id="cf-submit" style="width:100%;padding:13px" onclick="submitContactForm()">Send Message</button>
+          <div class="contact-success" id="cf-success">✅ Thank you! Your message was sent. We'll get back to you soon.</div>
+          <p class="contact-legal-note">SMS consent is optional and is not required to submit this form or to buy any product or service. By submitting this form you agree to our <a href="privacy.html">Privacy Policy</a> and <a href="terms.html">Terms &amp; Conditions</a>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</section>
+
 <footer>
     <div class="footer-wrap">
       <div class="footer-top">
@@ -1308,7 +1372,7 @@ body.overlay-open #scroll-content { display: none !important; }
         <div class="footer-col"><h4>Services</h4><a onclick="showPage('services')">Oil Changes</a><a onclick="showPage('services')">Brakes</a><a onclick="showPage('services')">Suspension</a><a onclick="showPage('services')">General Repair</a><a onclick="showPage('autobody')">Auto Body</a></div>
         <div class="footer-col"><h4>Visit</h4><p>4 Houston Ln<br>Lodi, CA 95240</p><a href="tel:2092517597">(209) 251-7597</a><p>Mon–Fri 9AM–5PM<br><span style="color:var(--gold);font-size:11px">Weekend appts — call to inquire</span></p></div>
       </div>
-      <div class="footer-bottom"><p>© 2025 Golden State Automotive Group LLC. All rights reserved.</p><p>Lodi, California</p></div>
+      <div class="footer-bottom"><p>© <span id="footer-year">2026</span> Golden State Automotive Group LLC. All rights reserved.</p><div class="footer-legal"><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms &amp; Conditions</a><a onclick="showPage('contact')">Contact Us</a></div></div>
     </div>
   </footer>
 </main>
@@ -1369,6 +1433,7 @@ body.overlay-open #scroll-content { display: none !important; }
           <button class="admin-tab" onclick="switchAdminTab('repairs',this)">🔧 Service Records</button>
           <button class="admin-tab" onclick="switchAdminTab('testimonials',this)">⭐ Testimonials</button>
           <button class="admin-tab" onclick="switchAdminTab('social',this)">📱 Social Media</button>
+          <button class="admin-tab" onclick="switchAdminTab('messages',this)">📩 Messages &amp; SMS Opt-ins</button>
         </div>
 
         <!-- ── SITE CONTENT ── -->
@@ -1655,6 +1720,18 @@ body.overlay-open #scroll-content { display: none !important; }
         </div>
 
         <!-- ── SOCIAL MEDIA ── -->
+        <div class="admin-panel" id="admin-panel-messages">
+          <div class="panel">
+            <h3>📩 Website Messages &amp; SMS Opt-ins</h3>
+            <p>Messages sent from the Contact Us form. "SMS Opt-in: YES" means the customer checked the consent box — only text those customers for marketing. Each record keeps the date, time and exact consent wording as proof of opt-in.</p>
+            <div style="display:flex;gap:8px;margin:12px 0 16px;flex-wrap:wrap">
+              <button class="btn btn-secondary btn-sm" onclick="loadContactRequests()">↻ Refresh</button>
+              <button class="btn btn-secondary btn-sm" onclick="exportContactRequests()">⬇ Download CSV</button>
+            </div>
+            <div id="msg-list"><p style="color:var(--gray);font-size:13px">Loading…</p></div>
+          </div>
+        </div>
+
         <div class="admin-panel" id="admin-panel-social">
           <div class="panel">
             <h3>Social Media Connections</h3>
@@ -2506,6 +2583,7 @@ function switchAdminTab(name, el){
   document.querySelectorAll('.admin-panel').forEach(p=>p.classList.remove('active'));
   el.classList.add('active');
   document.getElementById('admin-panel-'+name).classList.add('active');
+  if(name==='messages') loadContactRequests();
 }
 function renderAdminDash(){
   const totR = vehicles.reduce((s,v)=>s+(v.repairs||[]).length,0);
@@ -3695,6 +3773,83 @@ document.addEventListener('click', function(e){
 // Close on Escape key
 document.addEventListener('keydown', function(e){
   if(e.key==='Escape') closeCarsDropdown();
+});
+
+// ══ CONTACT FORM + SMS CONSENT ══
+const SMS_CONSENT_TEXT = 'By checking this box, I consent to receive SMS messages from Golden State Automotive Group LLC related to Customer care and Marketing at the phone number provided above. The SMS frequency may vary. Data rates may apply. For assistance, reply HELP. Reply STOP to opt out of receiving text messages. Please review our Privacy Policy and Terms & Conditions.';
+let contactRequests = [];
+async function submitContactForm(){
+  const name = document.getElementById('cf-name').value.trim();
+  const phoneRaw = document.getElementById('cf-phone').value.trim();
+  const email = document.getElementById('cf-email').value.trim();
+  const message = document.getElementById('cf-message').value.trim();
+  const smsConsent = document.getElementById('cf-sms-consent').checked;
+  const digits = phoneRaw.replace(/\D/g,'').replace(/^1(?=\d{10}$)/,'');
+  if(!name){ toast('Please enter your name','e'); return; }
+  if(digits.length!==10){ toast('Please enter a valid 10-digit phone number','e'); return; }
+  if(!message){ toast('Please enter a message','e'); return; }
+  const btn = document.getElementById('cf-submit');
+  btn.disabled = true; btn.textContent = 'Sending…';
+  const id = 'c_' + Date.now();
+  const rec = {
+    id, name, phone: digits, email, message,
+    smsConsent,
+    smsConsentText: smsConsent ? SMS_CONSENT_TEXT : '',
+    submittedAt: new Date().toISOString(),
+    pageUrl: location.href,
+    userAgent: navigator.userAgent
+  };
+  try {
+    await window._fs.setDoc(window._fs.doc(window.db,'contactRequests',id), rec);
+    ['cf-name','cf-phone','cf-email','cf-message'].forEach(i=>document.getElementById(i).value='');
+    document.getElementById('cf-sms-consent').checked = false;
+    document.getElementById('cf-success').style.display = 'block';
+    toast('Message sent — thank you!','s');
+  } catch(err) {
+    console.error(err);
+    toast('Sorry, your message could not be sent. Please call (209) 251-7597.','e');
+  }
+  btn.disabled = false; btn.textContent = 'Send Message';
+}
+async function loadContactRequests(){
+  const list = document.getElementById('msg-list'); if(!list) return;
+  try {
+    const snap = await window._fs.getDocs(window._fs.collection(window.db,'contactRequests'));
+    contactRequests = snap.docs.map(d=>d.data()).sort((a,b)=>(b.submittedAt||'').localeCompare(a.submittedAt||''));
+  } catch(err) {
+    list.innerHTML = '<p style="color:#c5221f;font-size:13px">Could not load messages: '+esc(err.message||String(err))+'</p>'; return;
+  }
+  if(!contactRequests.length){ list.innerHTML = '<p style="color:var(--gray);font-size:13px">No messages yet.</p>'; return; }
+  const fmtPhone = p => p && p.length===10 ? '('+p.slice(0,3)+') '+p.slice(3,6)+'-'+p.slice(6) : (p||'');
+  list.innerHTML = contactRequests.map(r=>`
+    <div class="msg-item">
+      <div class="msg-top">
+        <div><strong>${esc(r.name)}</strong> · <a href="tel:${esc(r.phone)}">${esc(fmtPhone(r.phone))}</a>${r.email?' · '+esc(r.email):''}</div>
+        <div><span class="msg-badge ${r.smsConsent?'yes':'no'}">SMS Opt-in: ${r.smsConsent?'YES':'NO'}</span></div>
+      </div>
+      <div style="font-size:12px;color:var(--gray2);margin:4px 0 8px">${r.submittedAt?new Date(r.submittedAt).toLocaleString():''}</div>
+      <div style="font-size:14px;white-space:pre-wrap">${esc(r.message)}</div>
+      <div style="text-align:right;margin-top:8px"><button class="btn btn-secondary btn-sm" onclick="deleteContactRequest('${esc(r.id)}')">Delete</button></div>
+    </div>`).join('');
+}
+async function deleteContactRequest(id){
+  if(!confirm('Delete this message? If the customer opted in to SMS, you will lose the record of their consent.')) return;
+  try { await window._fs.deleteDoc(window._fs.doc(window.db,'contactRequests',id)); toast('Deleted','s'); loadContactRequests(); }
+  catch(err) { toast('Delete failed: '+(err.message||err),'e'); }
+}
+function exportContactRequests(){
+  if(!contactRequests.length){ toast('No messages to export','e'); return; }
+  const cols = ['submittedAt','name','phone','email','smsConsent','message','smsConsentText'];
+  const q = v => '"' + String(v==null?'':v).replace(/"/g,'""') + '"';
+  const csv = [cols.join(',')].concat(contactRequests.map(r=>cols.map(c=>q(r[c])).join(','))).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download = 'gsalodi-messages-sms-optins.csv'; a.click();
+}
+// Open the Contact section directly from links like gsalodi.com/#contact
+window.addEventListener('load', function(){
+  var y = document.getElementById('footer-year'); if(y) y.textContent = new Date().getFullYear();
+  if(location.hash === '#contact') setTimeout(function(){ showPage('contact'); }, 400);
 });
 
 // ══ INIT ══
