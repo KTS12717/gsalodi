@@ -897,7 +897,7 @@ body.role-staff .owner-only,body.role-staff [onclick^="removeVehicle"],body.role
   </div>
   <div class="g-actions" style="margin-top:28px">
     <a class="g-btn g-btn-navy" id="g-read-reviews" href="https://www.google.com/maps/search/?api=1&amp;query=Golden+State+Automotive+Group+LLC%2C+4+Houston+Ln%2C+Lodi%2C+CA+95240" target="_blank" rel="noopener">Read More Reviews on Google</a>
-    <a class="g-btn g-btn-ghost" id="g-leave-review" href="https://www.google.com/maps/search/?api=1&amp;query=Golden+State+Automotive+Group+LLC%2C+4+Houston+Ln%2C+Lodi%2C+CA+95240" target="_blank" rel="noopener">Leave a Review</a>
+    <a class="g-btn g-btn-ghost" id="g-leave-review" href="https://g.page/r/CTKIrX5qxyswEBM/review" target="_blank" rel="noopener">Leave a Review</a>
   </div>
   <p class="g-attrib" id="g-attrib" hidden>Reviews and rating provided by Google. Review text may be shortened.</p>
 </div></section>
@@ -4517,7 +4517,7 @@ async function submitIndexNow(){
 function requestReview(id){
   var r = findReq('appointments', id); if(!r) return;
   var cfg = getGoogleCfg();
-  var link = cfg.placeId ? 'https://search.google.com/local/writereview?placeid='+encodeURIComponent(cfg.placeId) : 'https://www.gsalodi.com/reviews/';
+  var link = cfg.placeId ? 'https://search.google.com/local/writereview?placeid='+encodeURIComponent(cfg.placeId) : 'https://g.page/r/CTKIrX5qxyswEBM/review';
   var msg = 'Thank you for choosing Golden State Automotive Group. If you have a moment, we would appreciate your honest feedback about your visit on Google: '+link;
   var opts = [];
   if(r.smsConsent) opts.push('<a class="btn btn-primary btn-sm" href="sms:+1'+esc(r.phone)+'?&body='+encodeURIComponent(msg)+'" onclick="markReviewRequested(\''+id+'\',\'text\')">💬 Text</a>');
