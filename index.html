@@ -2041,7 +2041,9 @@ function buildServiceRecords(repairs){
 }
 function buildCarfaxPane(v){
   if(!v.carfaxUrl && !v.carfaxPdf) return '';
-  var url = esc(v.carfaxUrl||v.carfaxPdf);
+  var raw = String(v.carfaxUrl||v.carfaxPdf);
+  if(!/^https?:\/\//i.test(raw)) return '';
+  var url = esc(raw);
   var preview = '';
   if(v.carfaxPdf && v.carfaxPdf.toLowerCase().endsWith('.pdf')){
     preview = '<div style="border:1px solid var(--gray4);border-radius:var(--radius-lg);overflow:hidden;margin-top:4px">'
@@ -2224,7 +2226,7 @@ function normalizeVideoUrl(rawUrl){
   if(m) return { kind:'tiktok', src:`https://www.tiktok.com/embed/v2/${m[1]}` };
   // TikTok short link (vm.tiktok.com/CODE) — can't be embedded directly without an API lookup;
   // best we can do is link out. Flag it so caller can show a "View on TikTok" link.
-  if(/(?:vm|vt)\.tiktok\.com\//i.test(url)) return { kind:'tiktok_short', src:url };
+  if(/^https?:\/\//i.test(url) && /(?:vm|vt)\.tiktok\.com\//i.test(url)) return { kind:'tiktok_short', src:url };
 
   // Facebook
   if(/facebook\.com\/(?:watch|.+\/videos\/|share\/v\/)/i.test(url) || /fb\.watch\//i.test(url)){
@@ -2236,7 +2238,7 @@ function normalizeVideoUrl(rawUrl){
   if(m) return { kind:'vimeo', src:`https://player.vimeo.com/video/${m[1]}` };
 
   // Unknown / generic URL — assume it's already an embed-able iframe URL
-  return { kind:'iframe', src:url };
+  return /^https?:\/\//i.test(url) ? { kind:'iframe', src:url } : { kind:'unknown', src:'' };
 }
 
 // Build an HTML snippet that renders a video URL appropriately (iframe, video tag, or fallback link)
@@ -2244,6 +2246,7 @@ function renderVideoEmbed(rawUrl, opts){
   opts = opts || {};
   const objectFit = opts.contain ? 'contain' : 'cover';
   const norm = normalizeVideoUrl(rawUrl);
+  if(norm.kind === 'unknown') return '';
   if(norm.kind === 'file'){
     return `<video controls playsinline style="width:100%;height:100%;object-fit:${objectFit};background:#000"><source src="${esc(norm.src)}"></video>`;
   }
@@ -3667,7 +3670,7 @@ async function loadContactRequests(){
   const list = document.getElementById('msg-list'); if(!list) return;
   try {
     const snap = await window._fs.getDocs(window._fs.collection(window.db,'contactRequests'));
-    contactRequests = snap.docs.map(d=>d.data()).sort((a,b)=>(b.submittedAt||'').localeCompare(a.submittedAt||''));
+    contactRequests = safeRecords(snap.docs).sort((a,b)=>(b.submittedAt||'').localeCompare(a.submittedAt||''));
   } catch(err) {
     list.innerHTML = '<p style="color:#c5221f;font-size:13px">Could not load messages: '+esc(err.message||String(err))+'</p>'; return;
   }
@@ -3996,12 +3999,22 @@ function saveGoogleCreds(){
   toast('Saved. Reviews will appear on the home page for all visitors.','s');
 }
 
+// Customer submissions come from the public: use the database key as the id and clean fields used in HTML.
+function safeRecords(docs){
+  return docs.filter(function(d){ return /^[A-Za-z0-9_-]{1,64}$/.test(d.id); }).map(function(d){
+    var r = d.data(); r.id = d.id;
+    if(!/^[a-z_]{0,20}$/.test(String(r.status||''))) r.status = 'new';
+    if(r.photos) r.photos = Array.isArray(r.photos) ? r.photos.filter(function(u){ return /^https:\/\//i.test(u); }) : [];
+    return r;
+  });
+}
+
 // ---------- Requests (appointments, estimates, fleet) ----------
 function subscribeRequests(){
   ['appointments','estimates','fleetInquiries'].forEach(function(col){
     if(reqUnsub[col]) return;
     reqUnsub[col] = window._fs.onSnapshot(window._fs.collection(window.db,col), function(snap){
-      var arr=[]; snap.forEach(function(d){arr.push(d.data());});
+      var arr = safeRecords(snap.docs);
       reqCache[col] = arr.sort(function(a,b){return String(b.submittedAt).localeCompare(String(a.submittedAt));});
       renderRequests(col); updateReqBadges();
     }, function(e){ var el=document.getElementById('list-'+col); if(el) el.innerHTML='<p style="color:#c5221f">Could not load: '+esc(e.message)+'</p>'; });
