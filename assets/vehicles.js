@@ -15,7 +15,7 @@ const safeUrl = u => /^https:\/\//i.test(String(u||'')) ? String(u) : '';
 // until the listing itself is corrected in Admin; then the hold ends by itself. Keep in step with index.html.
 function heldListing(v){
   if(v.id==='v_1793992631052') return !(Number(v.miles)>100000 && /rental/i.test(v.description||''));   // 2013 Town and Country
-  if(v.id==='v_1798506817524') return !/salvage/i.test(v.description||'');                               // 2011 MDX
+  if(v.id==='v_1798506817524') return !/revived\s+salvage/i.test(v.description||'');                               // 2011 MDX
   return false;
 }
 const strip = v => heldListing(v) ? { ...v, held:true, price:'', miles:null, description:'', features:[] } : v;

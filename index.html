@@ -3811,7 +3811,7 @@ function gsaInitGA(){
 // until the listing itself is corrected in Admin; then the hold ends by itself. Keep in step with assets/vehicles.js.
 function heldListing(v){
   if(v.id==='v_1793992631052') return !(Number(v.miles)>100000 && /rental/i.test(v.description||''));   // 2013 Town and Country
-  if(v.id==='v_1798506817524') return !/salvage/i.test(v.description||'');                               // 2011 MDX
+  if(v.id==='v_1798506817524') return !/revived\s+salvage/i.test(v.description||'');                               // 2011 MDX
   return false;
 }
 function publicVehicles(){ return vehicles.filter(function(v){ return !v.hidden; }).map(function(v){ return heldListing(v) ? Object.assign({}, v, {price:'', miles:null, description:'', features:[]}) : v; }); }
