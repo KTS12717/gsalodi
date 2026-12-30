@@ -222,13 +222,15 @@ function validate(form, kind){
 }
 
 function collect(form){
-  const data = {};
+  const data = {}, extra = [];      // [data-merge] fields are written into the message, so staff see them with every inquiry
   $$('input,select,textarea', form).forEach(el => {
     if(!el.name || el.name==='website' || el.type==='file') return;
+    if(el.dataset.merge){ const x = String(el.value).trim().slice(0,300); if(x) extra.push(el.dataset.merge+': '+x); return; }
     if(el.type==='checkbox'){ if(el.name==='services'){ (data.services ||= []); if(el.checked) data.services.push(el.value); } else data[el.name] = el.checked; return; }
     if(el.type==='radio'){ if(el.checked) data[el.name] = el.value; return; }
     data[el.name] = String(el.value).trim().slice(0, 4000);
   });
+  if(extra.length) data.message = [...extra, data.message].filter(Boolean).join('\n').slice(0, 4000);
   return data;
 }
 
@@ -336,18 +338,20 @@ function initForm(form){
         userAgent: navigator.userAgent.slice(0,300),
       };
       await setDoc(doc(db, cfg.col, id), rec);
-      gaEvent(kind + '_request', { service: String(rec.service||'').slice(0,100), page: location.pathname });   // no personal details
+      gaEvent(form.dataset.event || kind + '_request', { service: String(rec.service||'').slice(0,100), page: location.pathname });   // no personal details
       // Staff notification (delivered only if the Firebase "Trigger Email" extension is installed).
       try{
         await setDoc(doc(db,'mail',id), { to:[SHOP_EMAIL], message:{
-          subject: `${cfg.label} ${ref} — ${rec.name}`,
-          text: `${cfg.label} ${ref}\n\nName: ${rec.name}\nPhone: ${fmtPhone(rec.phone)}\nEmail: ${rec.email||'—'}\n`
+          subject: `${form.dataset.label || cfg.label} ${ref} — ${rec.name}`,
+          text: `${form.dataset.label || cfg.label} ${ref}\n\nName: ${rec.name}\nPhone: ${fmtPhone(rec.phone)}\nEmail: ${rec.email||'—'}\n`
             + (rec.service?`Service: ${rec.service}\n`:'') + (rec.preferredDate?`Preferred: ${rec.preferredDate} ${rec.preferredTime||''}\n`:'')
             + (rec.vehicleYear?`Vehicle: ${rec.vehicleYear} ${rec.vehicleMake||''} ${rec.vehicleModel||''}\n`:'')
-            + (rec.company?`Company: ${rec.company}\n`:'') + `SMS opt-in: ${rec.smsConsent?'YES':'NO'}\n\nOpen the website Admin to view and respond.` } });
+            + (rec.company?`Company: ${rec.company}\n`:'') + (form.dataset.label&&rec.message?`${rec.message}\n`:'') + `SMS opt-in: ${rec.smsConsent?'YES':'NO'}\n\nOpen the website Admin to view and respond.` } });
       } catch(_){ /* notification is optional; the request itself is saved */ }
       try{ localStorage.setItem(dupKey, JSON.stringify({t:Date.now(), ref})); } catch(_){}
+      const keep = form.elements.vehicle?.readOnly ? form.elements.vehicle.value : '';
       form.reset();
+      if(keep) form.elements.vehicle.value = keep;
       $$('[data-g-previews]', form).forEach(p=>p.innerHTML='');
       if(t) t.innerHTML = '<option value="">Select a date first</option>';
       const msg = {
@@ -448,31 +452,6 @@ function gsaSpecialPhoto(s){
   return 'suspension-steering-inspection';
 }
 
-// ---------- Used vehicles page ----------
-async function renderVehicles(){
-  const grid = $('[data-g-vehicles]'); if(!grid) return;
-  const count = $('[data-g-vehicle-count]');
-  let list;
-  try{ list = (await getDocs(collection(db,'vehicles'))).docs.map(d=>d.data()).filter(v => !v.hidden && v.status!=='sold'); }
-  catch(e){ console.warn('vehicles', e); return; }              // keep the "call us" message already on the page
-  if(!list.length){ if(count) count.textContent = 'No vehicles are listed right now.'; return; }
-  list.sort((a,b)=>String(b.addedDate||'').localeCompare(String(a.addedDate||'')));
-  if(count) count.textContent = list.length + (list.length===1 ? ' vehicle' : ' vehicles') + ' available';
-  grid.innerHTML = list.map(v => {
-    const title = [v.year, v.make, v.model, v.trim].filter(Boolean).join(' ');
-    const meta = [];
-    if(v.miles!=null && v.miles!=='') meta.push(Number(v.miles).toLocaleString('en-US')+' mi');
-    if(v.engine) meta.push(esc(v.engine));
-    if(v.transmission) meta.push(esc(v.transmission));
-    return `<a class="g-vcard" style="text-decoration:none" href="../#vehicle=${encodeURIComponent(v.id)}">
-      <div class="g-vcard-img">${v.photos&&v.photos[0]?`<img src="${esc(v.photos[0])}" alt="${esc(title)}" width="800" height="600" loading="lazy">`:''}</div>
-      <div class="g-vcard-body"><span class="g-vcard-kicker">${esc(v.year)} · ${esc(v.make)}</span>
-      <h3 class="g-vcard-title" style="margin:0">${esc([v.model, v.trim].filter(Boolean).join(' '))}</h3>
-      <span class="g-vcard-price">${v.price!=null&&v.price!==''?'$'+Number(v.price).toLocaleString('en-US'):'Call for price'}</span>
-      <span class="g-vcard-meta">${meta.map(m=>`<span>${m}</span>`).join('')}</span></div></a>`;
-  }).join('');
-}
-
 initUI();
 initTracking();
 gsaFinTrack(logEvent);
@@ -481,5 +460,5 @@ initGA();
 renderReviews();
 applyPhotos();
 renderSpecials();
-renderVehicles();
+if($('[data-g-vehicles],[data-g-vehicle]')) import('./vehicles.js?v=20261229a').then(m => m.initVehicles({ esc, logEvent, load: async()=> (await getDocs(collection(db,'vehicles'))).docs.map(d=>d.data()) })).catch(e=>console.warn('vehicles', e));
 $$('form[data-g-form]').forEach(initForm);
