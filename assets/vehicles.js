@@ -11,10 +11,19 @@ const priceOf = v => Number(v.price) > 0 ? '$' + num(v.price) : 'Call for price'
 const milesOf = v => has(v.miles) ? num(v.miles) + ' miles' : 'Call for mileage';
 const safeUrl = u => /^https:\/\//i.test(String(u||'')) ? String(u) : '';
 
+// Listings whose facts did not match their CARFAX report on 2026-12-29. Price, mileage and details stay off the public pages
+// until the listing itself is corrected in Admin; then the hold ends by itself. Keep in step with index.html.
+function heldListing(v){
+  if(v.id==='v_1793992631052') return !(Number(v.miles)>100000 && /rental/i.test(v.description||''));   // 2013 Town and Country
+  if(v.id==='v_1798506817524') return !/salvage/i.test(v.description||'');                               // 2011 MDX
+  return false;
+}
+const strip = v => heldListing(v) ? { ...v, held:true, price:'', miles:null, description:'', features:[] } : v;
+
 export async function initVehicles({ load, esc, logEvent }){
   const grid = $('[data-g-vehicles]'), page = $('[data-g-vehicle]');
   let all;
-  try{ all = (await load()).filter(v => v && !v.hidden); }
+  try{ all = (await load()).filter(v => v && !v.hidden).map(strip); }
   catch(e){
     console.warn('vehicles', e);                       // the list page keeps its "call us" message
     if(page) page.innerHTML = notice('We could not load this vehicle', 'Please refresh the page, or call (209) 251-7597 and we will tell you about it.');
@@ -36,14 +45,14 @@ function card(v, esc){
   if((v.repairs||[]).length) badges.push('Service records');
   const meta = [milesOf(v), v.engine, v.transmission].filter(Boolean);
   const img = safeUrl((v.photos||[])[0]);
-  return `<a class="g-vcard" href="details/?id=${encodeURIComponent(v.id)}">
+  return `<a class="g-vcard" href="${v.held?'tel:+12092517597':'details/?id='+encodeURIComponent(v.id)}">
     <div class="g-vcard-img">${img?`<img src="${esc(img)}" alt="${esc(t)}" width="800" height="600" loading="lazy" decoding="async">`:''}${badges.length?`<div class="g-vbadges">${badges.map(b=>`<span class="g-vbadge">${b}</span>`).join('')}</div>`:''}</div>
     <div class="g-vcard-body"><span class="g-vcard-kicker">${esc(v.year)} · ${esc(v.make)}</span>
     <h3 class="g-vcard-title" style="margin:0">${esc([v.model, v.trim].filter(Boolean).join(' '))}</h3>
     <span class="g-vcard-price">${priceOf(v)}</span>
     <span class="g-vcard-meta">${meta.map(m=>`<span>${esc(m)}</span>`).join('')}</span>
     ${v.vin?`<span class="g-vcard-vin">VIN ${esc(v.vin)}</span>`:''}
-    <span class="g-link g-vcard-more">View details</span></div></a>`;
+    <span class="g-link g-vcard-more">${v.held?'Call for details':'View details'}</span></div></a>`;
 }
 
 function list(grid, cars, esc){
@@ -125,6 +134,11 @@ function detail(page, all, esc, logEvent){
     return;
   }
   const t = titleOf(v), sold = v.status==='sold';
+  if(v.held && !sold){
+    noindex(); if(ask) ask.hidden = true;
+    page.innerHTML = notice('We are updating this listing', `Call (209) 251-7597 to ask about the ${esc(t)}.`);
+    return;
+  }
   head(v, t, sold);
   $('[data-g-vcrumb]').textContent = t;
   const media = [...(v.videos||[]).map(u=>video(u, esc, safeUrl((v.photos||[])[0]))).filter(Boolean),

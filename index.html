@@ -3413,6 +3413,7 @@ function buildCaption(v){
 }
 function captionProblem(v){
   if(v.status==='sold') return 'This vehicle is marked sold';
+  if(heldListing(v)) return 'Correct this listing first: it does not match the CARFAX report';
   if(!String(v.vin||'').trim()) return 'Add the VIN before posting. California requires it in vehicle ads';
   if(!(Number(v.price)>0)) return 'Add the price before posting';
   return '';
@@ -3806,7 +3807,14 @@ function gsaInitGA(){
   window.dataLayer=window.dataLayer||[]; window.gtag=function(){dataLayer.push(arguments);}; gtag('js',new Date()); gtag('config',id);
   _gaQueue.splice(0).forEach(function(e){ gtag('event', e[0], e[1]); });
 }
-function publicVehicles(){ return vehicles.filter(function(v){ return !v.hidden; }); }
+// Listings whose facts did not match their CARFAX report on 2026-12-29. Price, mileage and details stay off the public pages
+// until the listing itself is corrected in Admin; then the hold ends by itself. Keep in step with assets/vehicles.js.
+function heldListing(v){
+  if(v.id==='v_1793992631052') return !(Number(v.miles)>100000 && /rental/i.test(v.description||''));   // 2013 Town and Country
+  if(v.id==='v_1798506817524') return !/salvage/i.test(v.description||'');                               // 2011 MDX
+  return false;
+}
+function publicVehicles(){ return vehicles.filter(function(v){ return !v.hidden; }).map(function(v){ return heldListing(v) ? Object.assign({}, v, {price:'', miles:null, description:'', features:[]}) : v; }); }
 function todayISO(){ var d=new Date(); return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); }
 var specialsCache = [];
 async function loadSpecials(){
