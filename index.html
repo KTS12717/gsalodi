@@ -3670,18 +3670,12 @@ async function loadContactRequests(){
   } catch(err) {
     list.innerHTML = '<p style="color:#c5221f;font-size:13px">Could not load messages: '+esc(err.message||String(err))+'</p>'; return;
   }
-  if(!contactRequests.length){ list.innerHTML = '<p style="color:var(--gray);font-size:13px">No messages yet.</p>'; return; }
-  const fmtPhone = p => p && p.length===10 ? '('+p.slice(0,3)+') '+p.slice(3,6)+'-'+p.slice(6) : (p||'');
-  list.innerHTML = contactRequests.map(r=>`
-    <div class="msg-item">
-      <div class="msg-top">
-        <div><strong>${esc(r.name)}</strong> · <a href="tel:${esc(r.phone)}">${esc(fmtPhone(r.phone))}</a>${r.email?' · '+esc(r.email):''}</div>
-        <div><span class="msg-badge ${r.smsConsent?'yes':'no'}">SMS Opt-in: ${r.smsConsent?'YES':'NO'}</span></div>
-      </div>
-      <div style="font-size:12px;color:var(--gray2);margin:4px 0 8px">${r.submittedAt?new Date(r.submittedAt).toLocaleString():''}</div>
-      <div style="font-size:14px;white-space:pre-wrap">${esc(r.message)}</div>
-      <div style="text-align:right;margin-top:8px"><button class="btn btn-secondary btn-sm" onclick="deleteContactRequest('${esc(r.id)}')">Delete</button></div>
-    </div>`).join('');
+  reqCache.contactRequests = contactRequests;
+  renderMessages();
+}
+function renderMessages(){
+  const list = document.getElementById('msg-list'); if(!list) return;
+  list.innerHTML = contactRequests.length ? contactRequests.map(r=>reqCard('contactRequests', r)).join('') : '<p style="color:var(--gray);font-size:13px">No messages yet.</p>';
 }
 async function deleteContactRequest(id){
   if(!confirm('Delete this message? If the customer opted in to SMS, you will lose the record of their consent.')) return;
@@ -3690,9 +3684,8 @@ async function deleteContactRequest(id){
 }
 function exportContactRequests(){
   if(!contactRequests.length){ toast('No messages to export','e'); return; }
-  const cols = ['submittedAt','name','phone','email','smsConsent','message','smsConsentText'];
-  const q = v => '"' + String(v==null?'':v).replace(/"/g,'""') + '"';
-  const csv = [cols.join(',')].concat(contactRequests.map(r=>cols.map(c=>q(r[c])).join(','))).join('\n');
+  const cols = ['ref','submittedAt','status','name','phone','email','smsConsent','message','adminNote'].concat(LEAD_COLS, ['smsConsentText']);
+  const csv = toCSV(contactRequests.map(leadRow), cols);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
   a.download = 'gsalodi-messages-sms-optins.csv'; a.click();
@@ -3874,7 +3867,34 @@ window.addEventListener('load', routeHash);
 // data check, activity log, Firebase Auth sign-in and roles.
 // ══════════════════════════════════════════════════════════════
 var adminUser = { name:'admin', role:'owner', method:'legacy' };
-var reqCache = { appointments:[], estimates:[], fleetInquiries:[] };
+var reqCache = { appointments:[], estimates:[], fleetInquiries:[], contactRequests:[] };
+var LEAD_COLS = ['source','sourceHost','landingPage','viaFinancing','firstReplyAt','replyMinutes','saleResult','saleAmount','lostReason','textOptOut'];
+// A customer (phone number) who asked for no texts stays opted out on every request, old or new, until staff turn texts back on.
+function textOptedOut(phone){ return !!phone && Object.keys(reqCache).some(function(c){ return reqCache[c].some(function(x){ return x.phone===phone && x.textOptOut===true; }); }); }
+function canText(r){ return !!r.smsConsent && !textOptedOut(r.phone); }
+function replyMins(r){ var m=(new Date(r.firstReplyAt)-new Date(r.submittedAt))/60000; return r.firstReplyAt && m>=0 ? Math.round(m) : ''; }
+function minsLabel(m){ return m<60 ? m+' min' : m<1440 ? Math.floor(m/60)+' hr '+(m%60)+' min' : Math.floor(m/1440)+' days '+Math.floor(m%1440/60)+' hr'; }
+function leadRow(r){ return Object.assign({}, r, { replyMinutes: replyMins(r), textOptOut: textOptedOut(r.phone) }); }
+function markReplied(col,id){ var r=findReq(col,id); if(!r||r.firstReplyAt) return; r.firstReplyAt=new Date().toISOString(); if(r.status==='new') r.status='contacted'; saveReq(col,r,'First reply recorded'); }
+function setSaleResult(col,id,v){
+  var r=findReq(col,id); if(!r) return;
+  if(v==='lost'){ var why=prompt('Why was it lost? (price, timing, went elsewhere, no answer, other)', r.lostReason||''); if(why===null){ rerender(col); return; } r.lostReason=why.slice(0,300); r.saleAmount=''; }
+  else if(v==='won'){ var amt=prompt('Sale or repair total in dollars (optional):', r.saleAmount||''); if(amt===null){ rerender(col); return; } amt=amt.replace(/[$,\s]/g,''); if(amt && !/^\d+(\.\d{1,2})?$/.test(amt)){ toast('Enter a number, such as 450.00','e'); rerender(col); return; } r.saleAmount=amt; r.lostReason=''; }
+  else { r.saleAmount=''; r.lostReason=''; }
+  r.saleResult=v; saveReq(col,r,'Result: '+(v||'open'));
+}
+function rerender(col){ if(col==='contactRequests') renderMessages(); else renderRequests(col); }
+async function toggleTextOptOut(col,id){
+  var r=findReq(col,id); if(!r) return; var out=!textOptedOut(r.phone);
+  if(!confirm(out ? 'Stop texts to '+fmtPhone(r.phone)+'? The Text button turns off on every request from this number.' : 'Turn texts back on for '+fmtPhone(r.phone)+'? Only do this if the customer asked for texts again.')) return;
+  var jobs=[]; Object.keys(reqCache).forEach(function(c){ reqCache[c].forEach(function(x){ if(x.phone===r.phone && (out || x.textOptOut)) jobs.push([c,x]); }); });
+  try{
+    for(var k=0;k<jobs.length;k++){ var c=jobs[k][0], x=Object.assign({}, jobs[k][1], { textOptOut:out, textOptOutAt:new Date().toISOString(), updatedAt:new Date().toISOString(), updatedBy:adminUser.name });
+      await window._fs.setDoc(window._fs.doc(window.db,c,x.id), x); Object.assign(jobs[k][1], x); }
+    audit(out?'Texts stopped':'Texts turned back on', r.name); toast(out?'Texts stopped for this customer':'Texts turned back on','s');
+  }catch(e){ toast('Save failed: '+(e.message||e),'e'); }
+  Object.keys(reqCache).forEach(rerender);
+}
 var reqUnsub = {};
 var SECTION_PHOTO_KEYS = [['smog-check','Home & Smog Check page'],['fleet-maintenance','Home & Fleet page'],['financing','Home & Financing page (payment options photo)'],['auto-body-repair','Auto Body page'],['auto-repair','Auto Repair page'],['about','About Us page']]
   .concat((window.GSA_SERVICES||[]).map(function(s){return [s[0], 'Service page: '+s[1]];}));
@@ -3990,12 +4010,13 @@ function saveGoogleCreds(){
 
 // ---------- Requests (appointments, estimates, fleet) ----------
 function subscribeRequests(){
-  ['appointments','estimates','fleetInquiries'].forEach(function(col){
+  ['appointments','estimates','fleetInquiries','contactRequests'].forEach(function(col){
     if(reqUnsub[col]) return;
     reqUnsub[col] = window._fs.onSnapshot(window._fs.collection(window.db,col), function(snap){
       var arr=[]; snap.forEach(function(d){arr.push(d.data());});
       reqCache[col] = arr.sort(function(a,b){return String(b.submittedAt).localeCompare(String(a.submittedAt));});
-      renderRequests(col); updateReqBadges();
+      if(col==='contactRequests') contactRequests = reqCache[col];
+      Object.keys(reqCache).forEach(rerender); updateReqBadges();
     }, function(e){ var el=document.getElementById('list-'+col); if(el) el.innerHTML='<p style="color:#c5221f">Could not load: '+esc(e.message)+'</p>'; });
   });
 }
@@ -4030,8 +4051,13 @@ function reqCard(col, r){
   if(r.preferredContact) lines.push('<b>Prefers:</b> '+esc(r.preferredContact));
   var text = r.concerns || r.message || '';
   var photos = (r.photos||[]).map(function(u){return '<a href="'+esc(u)+'" target="_blank"><img src="'+esc(u)+'" style="width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--gray4)"></a>';}).join('');
-  var sms = r.smsConsent ? '<a class="btn btn-secondary btn-sm" href="sms:+1'+esc(r.phone)+'">💬 Text</a>' : '<button class="btn btn-secondary btn-sm" disabled title="Customer did not give SMS consent — call or email instead">💬 No SMS consent</button>';
-  var act = '<a class="btn btn-secondary btn-sm" href="tel:+1'+esc(r.phone)+'">📞 Call</a>'+sms+(r.email?'<a class="btn btn-secondary btn-sm" href="mailto:'+esc(r.email)+'">✉ Email</a>':'');
+  var replied = ' onclick="markReplied(\''+col+'\',\''+r.id+'\')"';
+  var out = textOptedOut(r.phone);
+  if(r.source) lines.push('<b>Found us through:</b> '+esc(r.source)+(r.landingPage?' · first page '+esc(r.landingPage):''));
+  if(replyMins(r)!=='') lines.push('<b>First reply:</b> '+minsLabel(replyMins(r)));
+  if(r.saleResult) lines.push('<b>Result:</b> '+(r.saleResult==='won'?'Won'+(r.saleAmount?' · $'+esc(r.saleAmount):''):'Lost'+(r.lostReason?' · '+esc(r.lostReason):'')));
+  var sms = out ? '<button class="btn btn-secondary btn-sm" disabled title="This customer asked for no texts">💬 Texts stopped</button>' : r.smsConsent ? '<a class="btn btn-secondary btn-sm" href="sms:+1'+esc(r.phone)+'"'+replied+'>💬 Text</a>' : '<button class="btn btn-secondary btn-sm" disabled title="Customer did not give SMS consent — call or email instead">💬 No SMS consent</button>';
+  var act = '<a class="btn btn-secondary btn-sm" href="tel:+1'+esc(r.phone)+'"'+replied+'>📞 Call</a>'+sms+(r.email?'<a class="btn btn-secondary btn-sm" href="mailto:'+esc(r.email)+'"'+replied+'>✉ Email</a>':'');
   if(col==='appointments' && r.status==='completed'){
     act += '<button class="btn btn-primary btn-sm" onclick="requestReview(\''+r.id+'\')">⭐ Request review'+(r.reviewRequestedAt?' (sent)':'')+'</button>';
   } else if(col==='appointments'){
@@ -4039,7 +4065,9 @@ function reqCard(col, r){
   } else {
     act += '<select class="fi" style="width:auto;padding:6px 10px;font-size:12px" onchange="setReqStatus(\''+col+'\',\''+r.id+'\',this.value)">'+(col==='estimates'?['new','contacted','quoted','closed']:['new','contacted','closed']).map(function(s){return '<option value="'+s+'"'+(r.status===s?' selected':'')+'>'+STATUS_LABEL[s]+'</option>';}).join('')+'</select>';
   }
-  act += '<button class="btn btn-secondary btn-sm" onclick="addReqNote(\''+col+'\',\''+r.id+'\')">📝 Note</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteReq(\''+col+'\',\''+r.id+'\')">🗑</button>';
+  act += '<select class="fi" aria-label="Result" style="width:auto;padding:6px 10px;font-size:12px" onchange="setSaleResult(\''+col+'\',\''+r.id+'\',this.value)">'+[['','Result: open'],['won','Won'],['lost','Lost']].map(function(o){return '<option value="'+o[0]+'"'+((r.saleResult||'')===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>';
+  if(r.phone) act += '<button class="btn btn-secondary btn-sm" onclick="toggleTextOptOut(\''+col+'\',\''+r.id+'\')">'+(out?'Allow texts again':'Stop texts')+'</button>';
+  act += '<button class="btn btn-secondary btn-sm" onclick="addReqNote(\''+col+'\',\''+r.id+'\')">📝 Note</button>'+(col==='contactRequests' ? '<button class="btn btn-danger btn-sm" onclick="deleteContactRequest(\''+r.id+'\')">🗑</button>' : '<button class="btn btn-danger btn-sm owner-only" onclick="deleteReq(\''+col+'\',\''+r.id+'\')">🗑</button>');
   var st = r.status||'new';
   return '<div class="msg-item req-'+st+'"><div class="msg-top"><div><strong>'+esc(r.name)+'</strong> · <a href="tel:+1'+esc(r.phone)+'">'+esc(fmtPhone(r.phone))+'</a>'+(r.email?' · '+esc(r.email):'')+'</div>'
     +'<div style="display:flex;gap:6px;flex-wrap:wrap"><span class="msg-badge st-'+st+'">'+esc(STATUS_LABEL[st]||st)+'</span><span class="msg-badge '+(r.smsConsent?'yes':'no')+'">SMS Opt-in: '+(r.smsConsent?'YES':'NO')+'</span></div></div>'
@@ -4052,7 +4080,7 @@ function reqCard(col, r){
 }
 async function saveReq(col, r, label){
   r.updatedAt = new Date().toISOString(); r.updatedBy = adminUser.name;
-  try{ await window._fs.setDoc(window._fs.doc(window.db,col,r.id), r); audit(label, (r.ref||r.id)+' — '+r.name); toast('Saved','s'); }
+  try{ await window._fs.setDoc(window._fs.doc(window.db,col,r.id), r); var hit=reqCache[col].find(function(x){return x.id===r.id;}); if(hit) Object.assign(hit, r); rerender(col); audit(label, (r.ref||r.id)+' — '+r.name); toast('Saved','s'); }
   catch(e){ toast('Save failed: '+(e.message||e),'e'); }
 }
 function findReq(col,id){ return JSON.parse(JSON.stringify(reqCache[col].find(function(x){return x.id===id;})||null)); }
@@ -4062,8 +4090,8 @@ function apptAction(id, act){
     var d = prompt('Confirm appointment DATE (YYYY-MM-DD):', r.confirmedDate||r.preferredDate||''); if(d===null) return;
     var t = prompt('Confirm appointment TIME:', r.confirmedTime||r.preferredTime||''); if(t===null) return;
     if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){ toast('Use the format YYYY-MM-DD','e'); return; }
-    r.status='confirmed'; r.confirmedDate=d; r.confirmedTime=t; saveReq('appointments', r, 'Appointment confirmed');
-    toast('Confirmed. Remember to let the customer know (call'+(r.smsConsent?', text':'')+(r.email?' or email':'')+').','i');
+    r.status='confirmed'; if(!r.firstReplyAt) r.firstReplyAt=new Date().toISOString(); r.confirmedDate=d; r.confirmedTime=t; saveReq('appointments', r, 'Appointment confirmed');
+    toast('Confirmed. Remember to let the customer know (call'+(canText(r)?', text':'')+(r.email?' or email':'')+').','i');
   } else if(act==='reschedule'){
     var d2 = prompt('New proposed DATE (YYYY-MM-DD):', r.preferredDate||''); if(d2===null) return;
     var t2 = prompt('New proposed TIME:', r.preferredTime||''); if(t2===null) return;
@@ -4076,7 +4104,7 @@ function apptAction(id, act){
     r.status='completed'; saveReq('appointments', r, 'Appointment completed');
   }
 }
-function setReqStatus(col,id,s){ var r=findReq(col,id); if(!r) return; r.status=s; saveReq(col,r,'Status → '+s); }
+function setReqStatus(col,id,s){ var r=findReq(col,id); if(!r) return; r.status=s; if(s!=='new' && !r.firstReplyAt) r.firstReplyAt=new Date().toISOString(); saveReq(col,r,'Status → '+s); }
 function addReqNote(col,id){ var r=findReq(col,id); if(!r) return; var n=prompt('Internal note:', r.adminNote||''); if(n===null) return; r.adminNote=n.slice(0,1000); saveReq(col,r,'Note added'); }
 async function deleteReq(col,id){
   if(!isOwner()){ toast('Only the owner can delete records','e'); return; }
@@ -4085,14 +4113,14 @@ async function deleteReq(col,id){
   try{ await window._fs.deleteDoc(window._fs.doc(window.db,col,id)); audit('Deleted '+col, (r.ref||id)+' — '+r.name); toast('Deleted','s'); }catch(e){ toast('Delete failed: '+e.message,'e'); }
 }
 function toCSV(rows, cols){
-  var q = function(v){ if(Array.isArray(v)) v=v.join('; '); return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'; };
+  var q = function(v){ if(Array.isArray(v)) v=v.join('; '); v=String(v==null?'':v); if(/^[=+\-@\t]/.test(v)) v="'"+v; /* stops spreadsheet formulas typed into a form */ return '"'+v.replace(/"/g,'""')+'"'; };
   return [cols.join(',')].concat(rows.map(function(r){return cols.map(function(c){return q(r[c]);}).join(',');})).join('\n');
 }
 function dl(name, text, type){ var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type:type||'text/plain'})); a.download=name; document.body.appendChild(a); a.click(); a.remove(); }
 function exportRequests(col){
   var rows = reqCache[col]; if(!rows.length){ toast('Nothing to export','e'); return; }
-  var cols = ['ref','submittedAt','status','name','phone','email','smsConsent','company','service','vehicleYear','vehicleMake','vehicleModel','vehicleOfInterest','preferredDate','preferredTime','confirmedDate','confirmedTime','preferredContact','fleetSize','vehicleTypes','services','concerns','message','photos','adminNote'];
-  dl('gsalodi-'+col+'.csv', toCSV(rows, cols), 'text/csv');
+  var cols = ['ref','submittedAt','status','name','phone','email','smsConsent','company','service','vehicleYear','vehicleMake','vehicleModel','vehicleOfInterest','preferredDate','preferredTime','confirmedDate','confirmedTime','preferredContact','fleetSize','vehicleTypes','services','concerns','message','photos','adminNote'].concat(LEAD_COLS);
+  dl('gsalodi-'+col+'.csv', toCSV(rows.map(leadRow), cols), 'text/csv');
 }
 
 // ---------- Specials ----------
@@ -4553,12 +4581,12 @@ function requestReview(id){
   var link = cfg.placeId ? 'https://search.google.com/local/writereview?placeid='+encodeURIComponent(cfg.placeId) : 'https://g.page/r/CTKIrX5qxyswEBM/review';
   var msg = 'Thank you for choosing Golden State Automotive Group. If you have a moment, we would appreciate your honest feedback about your visit on Google: '+link;
   var opts = [];
-  if(r.smsConsent) opts.push('<a class="btn btn-primary btn-sm" href="sms:+1'+esc(r.phone)+'?&body='+encodeURIComponent(msg)+'" onclick="markReviewRequested(\''+id+'\',\'text\')">💬 Text</a>');
+  if(canText(r)) opts.push('<a class="btn btn-primary btn-sm" href="sms:+1'+esc(r.phone)+'?&body='+encodeURIComponent(msg)+'" onclick="markReviewRequested(\''+id+'\',\'text\')">💬 Text</a>');
   if(r.email) opts.push('<a class="btn btn-primary btn-sm" href="mailto:'+esc(r.email)+'?subject='+encodeURIComponent('Thank you from Golden State Automotive')+'&body='+encodeURIComponent(msg)+'" onclick="markReviewRequested(\''+id+'\',\'email\')">✉ Email</a>');
   opts.push('<button class="btn btn-secondary btn-sm" onclick="navigator.clipboard.writeText('+JSON.stringify(msg).replace(/"/g,'&quot;')+');toast(\'Copied\',\'s\');markReviewRequested(\''+id+'\',\'copied\')">📋 Copy message</button>');
   var box = document.createElement('div'); box.className='modal-bg'; box.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px';
   box.innerHTML = '<div style="background:#fff;border-radius:16px;max-width:520px;width:100%;padding:22px"><h3 style="margin:0 0 8px">Request a review from '+esc(r.name)+'</h3><p style="font-size:14px;background:var(--gray5);padding:12px;border-radius:10px">'+esc(msg)+'</p>'
-    + (r.smsConsent?'':'<p style="font-size:12px;color:#8a6400">No SMS consent on file — texting is not available for this customer.</p>')
+    + (canText(r)?'':'<p style="font-size:12px;color:#8a6400">No SMS consent on file, or the customer stopped texts. Texting is not available for this customer.</p>')
     + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'+opts.join('')+'<button class="btn btn-secondary btn-sm" onclick="this.closest(\'.modal-bg\').remove()">Close</button></div></div>';
   document.body.appendChild(box);
 }
