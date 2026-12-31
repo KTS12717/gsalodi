@@ -1,4 +1,4 @@
-/* Cookie choice (all pages).
+/* Cookie choice (all public pages except /unsubscribe/).
    Google Analytics stays off until the visitor accepts. Decline also stops our own visit and tap counts.
    A Global Privacy Control signal from the browser counts as Decline. */
 (function(){
@@ -34,7 +34,7 @@
     var root = css ? css.getAttribute('href').split('assets/')[0] : '/';
     box = document.createElement('section');
     box.className = 'g-cookie'; box.setAttribute('aria-label','Cookie choices');
-    box.innerHTML = '<p>We would like to use Google Analytics cookies to see how visitors use this site. The site works either way. <a href="'+root+'privacy.html">Privacy Policy</a></p>'
+    box.innerHTML = '<p>We would like to use Google Analytics cookies to see how visitors use this site. The site works either way. <a href="'+root+'privacy-policy/">Privacy Policy</a></p>'
       + '<div><button type="button" class="g-btn g-btn-navy g-btn-sm" data-c="no">Decline</button><button type="button" class="g-btn g-btn-navy g-btn-sm" data-c="yes">Accept</button></div>';
     box.addEventListener('click', function(e){ var b = e.target.closest('[data-c]'); if(b) choose(b.getAttribute('data-c')); });
     box.addEventListener('keydown', function(e){ if(e.key==='Escape' && choice()) hide(); });
