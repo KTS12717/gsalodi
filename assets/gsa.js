@@ -20,12 +20,10 @@ const storage = getStorage(app);
 
 const SHOP_EMAIL = 'goldenstate1auto@gmail.com';
 const SHOP_PHONE = '(209) 251-7597';
-export const SMS_CONSENT_TEXT = 'By checking this box, I consent to receive SMS messages from Golden State Automotive Group LLC related to Customer care and Marketing at the phone number provided above. The SMS frequency may vary. Message and data rates may apply. For assistance, reply HELP. Reply STOP to opt out of receiving text messages. Please review our Privacy Policy and Text Message Terms.';
+export const SMS_CONSENT_TEXT = 'By checking this box, I consent to receive SMS messages from Golden State Automotive Group LLC related to Customer care and Marketing at the phone number provided above. The SMS frequency may vary. Message and data rates may apply. For assistance, reply HELP. Reply STOP to opt out of receiving text messages. Please review our Privacy Policy and Terms & Conditions.';
 
 // Cookie choice (assets/consent.js). Without it, Analytics stays off.
 const consent = window.gsaConsent || { declined:()=>false, whenAccepted:()=>{} };
-// Proposition 65 notices. Set a type to false to hide it everywhere, or add <div data-prop65="vehicle"> to a page to show it there.
-const PROP65 = { vehicle: true, repair: true };
 
 const $ = (s, r=document) => r.querySelector(s);
 const $$ = (s, r=document) => [...r.querySelectorAll(s)];
@@ -148,20 +146,6 @@ async function renderSpecials(){
     }
     if(wrap) wrap.hidden = false;
     box.innerHTML = items.map(s=>specialCard(s, base)).join('');
-  });
-}
-
-// ---------- Proposition 65 notices (wording from Title 27 CCR sections 25607.17 and 25607.27) ----------
-const PROP65_TEXT = {
-  vehicle: ['Operating, servicing and maintaining a passenger vehicle or off-highway motor vehicle can expose you to chemicals including engine exhaust, carbon monoxide, phthalates, and lead, which are known to the State of California to cause cancer and birth defects or other reproductive harm. To minimize exposure, avoid breathing exhaust, do not idle the engine except as necessary, service your vehicle in a well-ventilated area and wear gloves or wash your hands frequently when servicing your vehicle.', 'passenger-vehicle'],
-  repair: ['Breathing the air in this area or skin contact with petroleum products can expose you to chemicals including benzene, motor vehicle exhaust and carbon monoxide, which are known to the State of California to cause cancer and birth defects or other reproductive harm. Do not stay in this area longer than necessary.', 'vehicle-repair'],
-};
-export function prop65(root=document){
-  $$('[data-prop65]', root).forEach(el => {
-    const kind = el.getAttribute('data-prop65'), t = PROP65_TEXT[kind];
-    if(!t || !PROP65[kind]){ el.hidden = true; return; }
-    el.className = 'g-prop65';
-    el.innerHTML = `<p><svg viewBox="0 0 24 21" aria-hidden="true"><path d="M12 1 23 20H1z" fill="#FFD400" stroke="#000" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 7v6.5M12 16v1.6" stroke="#000" stroke-width="2.2"/></svg><strong>WARNING:</strong> ${t[0]} For more information go to <a href="https://www.P65Warnings.ca.gov/${t[1]}" target="_blank" rel="noopener">www.P65Warnings.ca.gov/${t[1]}</a>.</p>`;
   });
 }
 
@@ -481,9 +465,8 @@ initTracking();
 gsaFinTrack(logEvent);
 getSite().then(gsaApplyFinancing).catch(function(){});
 consent.whenAccepted(initGA);
-prop65();
 renderReviews();
 applyPhotos();
 renderSpecials();
-if($('[data-g-vehicles],[data-g-vehicle]')) import('./vehicles.js?v=20261230a').then(m => m.initVehicles({ esc, logEvent, prop65, load: async()=> (await getDocs(collection(db,'vehicles'))).docs.map(d=>d.data()) })).catch(e=>console.warn('vehicles', e));
+if($('[data-g-vehicles],[data-g-vehicle]')) import('./vehicles.js?v=20261229a').then(m => m.initVehicles({ esc, logEvent, load: async()=> (await getDocs(collection(db,'vehicles'))).docs.map(d=>d.data()) })).catch(e=>console.warn('vehicles', e));
 $$('form[data-g-form]').forEach(initForm);

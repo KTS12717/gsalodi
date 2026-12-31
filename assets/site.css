@@ -504,16 +504,7 @@ a.g-vcard{text-decoration:none}
 .g-vd-play span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--g-gold);color:var(--g-navy);font:600 16px/1 var(--g-font);padding:16px 24px;border-radius:999px;white-space:nowrap}
 .g-btn[hidden]{display:none}
 
-/* ---------- Legal pages, cookie choice, focus ---------- */
-.g-draft{background:#7A1F12;color:#fff;padding:14px 18px;border-radius:10px;text-align:center}
-.g-legal-page .g-draft,.g-legal-page .g-draft strong{color:#fff}
-.g-todo{background:#FFE9A8;color:#3D2E00;padding:1px 4px;border-radius:4px}
-.g-table-scroll{overflow-x:auto}
-.g-legal-page .g-table td{min-width:160px;vertical-align:top}
-.g-linkbtn{background:none;border:0;padding:0;font:inherit;color:var(--g-navy);text-decoration:underline;cursor:pointer}
-.g-prop65{border:1px solid var(--g-line);border-radius:10px;padding:14px 16px;margin:18px 0;font-size:13px;line-height:1.6;color:var(--g-ink-2)}
-.g-prop65 svg{width:18px;height:16px;vertical-align:-2px;margin-right:4px}
-.g-legal-page .g-prop65 p,.g-prop65 p{font-size:13px;margin:0}
+/* ---------- Cookie choice, focus ---------- */
 .g-cookie{position:fixed;left:16px;bottom:16px;z-index:350;max-width:430px;background:#fff;color:var(--g-ink-2);border:1px solid var(--g-line);border-radius:16px;box-shadow:0 12px 40px rgba(11,20,48,.28);padding:18px}
 .g-cookie p{margin:0 0 12px;font-size:14px;line-height:1.55}
 .g-cookie a{color:var(--g-navy);font-weight:600}

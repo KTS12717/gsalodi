@@ -20,7 +20,7 @@ function heldListing(v){
 }
 const strip = v => heldListing(v) ? { ...v, held:true, price:'', miles:null, description:'', features:[] } : v;
 
-export async function initVehicles({ load, esc, logEvent, prop65 }){
+export async function initVehicles({ load, esc, logEvent }){
   const grid = $('[data-g-vehicles]'), page = $('[data-g-vehicle]');
   let all;
   try{ all = (await load()).filter(v => v && !v.hidden).map(strip); }
@@ -30,7 +30,7 @@ export async function initVehicles({ load, esc, logEvent, prop65 }){
     return;
   }
   if(grid) list(grid, all.filter(v => v.status!=='sold'), esc);
-  if(page){ detail(page, all, esc, logEvent); prop65(page); }
+  if(page) detail(page, all, esc, logEvent);
 }
 
 function notice(h, p){
@@ -161,9 +161,7 @@ function detail(page, all, esc, logEvent){
     <a class="g-btn g-btn-navy g-btn-block" href="#ask">Ask about this vehicle</a>
     <a class="g-btn g-btn-ghost g-btn-block" href="${esc(drive)}">Request a test drive</a></div>
     ${fax?`<a class="g-link" href="${esc(fax)}" target="_blank" rel="noopener">View the Carfax report</a>`:''}
-    <p class="g-disclaimer">${FEES} Subject to prior sale.</p>
-    <p class="g-disclaimer">Warranty: the Buyers Guide on the window says whether this vehicle is sold "as is" or with a warranty. Please confirm price, equipment and mileage with us. If we find a listing mistake, we will correct it and tell you before you commit. See our <a href="../../terms-of-sale/">Terms of Sale</a>.</p>
-    <div data-prop65="vehicle"></div>`}
+    <p class="g-disclaimer">${FEES} Subject to prior sale.</p>`}
   </div></div>
   <div class="g-vd-info">
     <section><h2 class="g-h3">Vehicle details</h2><table class="g-table"><tbody>${specs.map(s=>`<tr><th scope="row">${s[0]}</th><td>${esc(s[1])}</td></tr>`).join('')}</tbody></table></section>
