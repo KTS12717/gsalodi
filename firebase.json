@@ -1,0 +1,4 @@
+{
+  "functions": [{ "source": "functions", "codebase": "email", "ignore": ["node_modules", "test", ".git", "*.log"] }],
+  "emulators": { "functions": { "port": 5001 }, "firestore": { "port": 8080 }, "ui": { "enabled": false } }
+}
